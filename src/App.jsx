@@ -1,0 +1,120 @@
+import "./styles.css";
+import Dashboard from "./components/Dashboard";
+import AddExpenseForm from "./components/AddExpenseForm";
+import TransactionList from "./components/TransactionList";
+import ExpenseCategoryChart from "./components/ExpenseCategoryChart";
+import BudgetCategoryCard from "./components/BudgetCategoryCard";
+import {useSelector} from 'react-redux';
+
+export default function App() {
+  const budget = useSelector((state)=>state.budgets)
+  const transactions = useSelector((state)=>state.transactions)
+
+  const currentMonthKey = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}`;
+  const currentMonthName = new Date().toLocaleDateString("default", { month: "long" });
+  const previousMonthName = new Date(new Date().setMonth(new Date().getMonth() - 1)).toLocaleDateString("default", { month: "long" });
+
+  const totalsByCategory = transactions
+  .filter((e) => e.type === "Expense" && e.date.startsWith(currentMonthKey))
+  .reduce((acc, e) => {
+    acc[e.category] = (acc[e.category] || 0) + e.price;
+    return acc;
+  }, {});
+
+  const summarizedExpenses = Object.entries(totalsByCategory).map(([category, price])=>({
+    category,
+    price
+  }))
+
+  const incomeByMonth = transactions
+  .filter((t) => t.type === "Income")
+  .reduce((acc, t) => {
+    const dateObj = new Date(t.date)
+    const monthKey = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}`;
+    if (!acc[monthKey]) {
+      acc[monthKey] = {
+        label: dateObj.toLocaleDateString("default", { month: "long" }),
+        total: 0,
+      };
+    }
+    acc[monthKey].total += t.price;
+    return acc;
+  }, {});
+
+  const incomeTrend = Object.entries(incomeByMonth)
+  .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
+  .map(([key, { label, total }]) => ({
+    date: label, 
+    price: total,
+  }));
+
+  const expenseByMonth = transactions.filter((t)=> t.type === "Expense")
+  .reduce((acc, t) => {
+    const dateObj = new Date(t.date)
+    const monthKey = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}`;
+    if (!acc[monthKey]) {
+      acc[monthKey] = {
+        label: dateObj.toLocaleDateString("default", { month: "long" }),
+        total: 0,
+      };
+    }
+    acc[monthKey].total += t.price;
+    return acc;
+  }, {})
+
+  const expenseTrend = Object.entries(expenseByMonth)
+  .sort(([keyA], [keyB]) => keyA.localeCompare(keyB))
+  .map(([key, { label, total }]) => ({ date: label, price: total }));
+
+  const totalIncomeOfAllMonths = transactions.filter((t) => t.type === "Income").reduce((sum,t)=> sum + t.price, 0)
+  const totalExpensesOfAllMonths = transactions.filter((t) => t.type === "Expense").reduce((sum,t) => sum + t.price, 0)
+  const totalBalanceOfAllMonths = totalIncomeOfAllMonths - totalExpensesOfAllMonths
+
+
+  const currentMonthIncomeObj = incomeTrend.find((item) => item.date === currentMonthName)
+  const currentMonthIncome = currentMonthIncomeObj ? currentMonthIncomeObj.price : 0;
+  const currentMonthExpenseObj = expenseTrend.find((item) => item.date === currentMonthName)
+  const currentMonthExpense = currentMonthExpenseObj ? currentMonthExpenseObj.price : 0;
+
+  const previousMonthIncomeObj = incomeTrend.find((item) => item.date === previousMonthName)
+  const previousMonthIncome = previousMonthIncomeObj ? previousMonthIncomeObj.price : 0;
+  const previousMonthExpenseObj = expenseTrend.find((item) => item.date === previousMonthName)
+  const previousMonthExpense = previousMonthExpenseObj ? previousMonthExpenseObj.price : 0;
+
+  const incomeDiff = currentMonthIncome - previousMonthIncome;
+  const expenseDiff = currentMonthExpense - previousMonthExpense;
+
+
+  return (
+    <div className="min-h-screen w-full overflow-x-hidden bg-bg">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
+        <h1 className="text-4xl text-text-primary font-bold text-center py-6">
+          Expense tracker
+        </h1>
+        <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <div className="flex flex-col gap-4">
+            <div className="bg-surface border border-border-subtle rounded-xl p-4 text-text-primary">
+              <AddExpenseForm />
+            </div>
+            <div className="bg-surface border border-border-subtle p-5 rounded-xl">
+              <ExpenseCategoryChart expenses={summarizedExpenses} currentMonthName={currentMonthName} />
+            </div>
+          </div>
+
+          <div className="bg-surface border border-border-subtle rounded-xl p-4 text-text-primary">
+            <Dashboard income={incomeTrend} totalBalanceOfAllMonths={totalBalanceOfAllMonths} currentMonthIncome={currentMonthIncome} currentMonthExpense={currentMonthExpense} incomeDiff={incomeDiff} expenseDiff={expenseDiff} currentMonthName={currentMonthName} previousMonthName={previousMonthName}/>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <div className="bg-surface border border-border-subtle rounded-xl p-4 text-text-primary">
+              <TransactionList />
+            </div>
+            <div className="bg-surface border border-border-subtle p-5 rounded-xl mb-10">
+              <BudgetCategoryCard budget={budget} expenses={summarizedExpenses} currentMonthName={currentMonthName}/>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
