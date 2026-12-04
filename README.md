@@ -2,7 +2,7 @@
 
 A personal finance dashboard for logging income and expenses, tracking monthly budgets, and seeing where your money goes. Built with React, TypeScript and Redux Toolkit.
 
-**Live demo:** 
+**Live demo:** https://expense-tracker-by-j.netlify.app/
 
 ![Expense Tracker screenshot](./screenshot.png)
 
